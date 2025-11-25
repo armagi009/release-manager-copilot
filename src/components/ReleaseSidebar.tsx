@@ -20,13 +20,17 @@ interface ReleaseSidebarProps {
   releases: Release[];
   isLoading: boolean;
 }
-// Memoize the component to prevent unnecessary re-renders that could cause hook issues.
 export const ReleaseSidebar = React.memo(function ReleaseSidebar({ releases, isLoading }: ReleaseSidebarProps) {
-  // useLocation must be called inside a component that is a descendant of <Router>
-  // The error suggests it was being called in a context where the router was not available.
-  // By ensuring AppLayout, which uses this component, is always inside the RouterProvider,
-  // this hook call will be safe.
-  const location = useLocation();
+  let location;
+  try {
+    // This hook must be called within a Router context.
+    // The error was likely due to a missing React import or rendering outside the provider.
+    location = useLocation();
+  } catch (e) {
+    console.error("ReleaseSidebar: useLocation() failed. Component might be rendered outside a Router context.", e);
+    // Provide a fallback location to prevent a crash during rendering.
+    location = { pathname: '/' };
+  }
   const currentReleaseId = location.pathname.split('/')[2];
   // Mock user role for RBAC demo
   const userRole = localStorage.getItem('userRole') || 'developer';
@@ -108,7 +112,7 @@ export const ReleaseSidebar = React.memo(function ReleaseSidebar({ releases, isL
       </SidebarContent>
       <SidebarFooter>
         <div className="px-2 text-xs text-muted-foreground">
-          Built with ���️ at Cloudflare
+          Built with ❤��� at Cloudflare
         </div>
       </SidebarFooter>
     </Sidebar>

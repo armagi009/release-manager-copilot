@@ -1,3 +1,4 @@
+import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle } from "lucide-react";
@@ -45,8 +46,8 @@ export function ErrorFallback({ title, message, error, statusMessage, children }
               </pre>
             </details>
           )}
-          <div className="mt-6">
-            <Button asChild variant="outline" className="mr-2">
+          <div className="mt-6 flex justify-center gap-2">
+            <Button asChild variant="outline">
               <a href="/">Go to Dashboard</a>
             </Button>
             {children}

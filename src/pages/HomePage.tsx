@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -70,9 +70,15 @@ export function HomePage() {
   useEffect(() => {
     async function loadReleases() {
       setIsLoading(true);
-      const data = await releaseService.listReleases();
-      setReleases(data);
-      setIsLoading(false);
+      try {
+        const data = await releaseService.listReleases();
+        setReleases(data || []);
+      } catch (e) {
+        console.error('Failed to load releases:', e);
+        setReleases([]); // Set to empty array on error to prevent crashes
+      } finally {
+        setIsLoading(false);
+      }
     }
     loadReleases();
   }, []);

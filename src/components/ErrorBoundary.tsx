@@ -4,7 +4,7 @@ import { ErrorFallback } from './ErrorFallback';
 import { Button } from './ui/button';
 interface Props {
   children: ReactNode;
-  userRole?: string; // Add userRole for context
+  userRole?: string;
 }
 interface State {
   hasError: boolean;
@@ -28,8 +28,7 @@ export class ErrorBoundary extends Component<Props, State> {
       source: 'react-error-boundary',
       error: error,
       level: "error",
-      // Include user role in error report for better context
-      context: { userRole: this.props.userRole || 'unknown' }
+      context: { userRole: this.props.userRole || localStorage.getItem('userRole') || 'unknown' }
     });
   }
   private handleRetry = () => {
@@ -44,7 +43,7 @@ export class ErrorBoundary extends Component<Props, State> {
           error={this.state.error}
           statusMessage="Application-level error detected"
         >
-          <Button onClick={this.handleRetry} className="mt-4">
+          <Button onClick={this.handleRetry}>
             Retry
           </Button>
         </ErrorFallback>

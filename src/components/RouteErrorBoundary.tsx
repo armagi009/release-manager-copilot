@@ -1,5 +1,5 @@
+import React, { useEffect } from 'react';
 import { useRouteError, isRouteErrorResponse } from 'react-router-dom';
-import { useEffect } from 'react';
 import { errorReporter } from '@/lib/errorReporter';
 import { ErrorFallback } from './ErrorFallback';
 export function RouteErrorBoundary() {
