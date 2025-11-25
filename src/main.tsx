@@ -12,6 +12,7 @@ import { RouteErrorBoundary } from '@/components/RouteErrorBoundary';
 import '@/index.css'
 import { HomePage } from '@/pages/HomePage'
 import { ReleaseDetailView } from '@/pages/ReleaseDetailView';
+import { LiveBridgeView } from '@/pages/LiveBridgeView';
 const router = createBrowserRouter([
   {
     path: "/",
@@ -21,6 +22,11 @@ const router = createBrowserRouter([
   {
     path: "/release/:id",
     element: <ReleaseDetailView />,
+    errorElement: <RouteErrorBoundary />,
+  },
+  {
+    path: "/bridge/:id",
+    element: <LiveBridgeView />,
     errorElement: <RouteErrorBoundary />,
   },
 ]);
