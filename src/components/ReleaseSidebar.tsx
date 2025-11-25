@@ -8,32 +8,22 @@ import {
   SidebarMenuItem,
   SidebarMenuButton,
   SidebarFooter,
+  SidebarInput,
   SidebarGroup,
-  SidebarGroupLabel
+  SidebarGroupLabel,
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Rocket, Zap, Settings, LifeBuoy, FileText } from 'lucide-react';
+import { Rocket, Zap, Settings, LifeBuoy } from 'lucide-react';
 import { Release, statusIcons } from '@/lib/releaseService';
-import { Separator } from '@/components/ui/separator';
+import { cn } from '@/lib/utils';
 interface ReleaseSidebarProps {
   releases: Release[];
   isLoading: boolean;
 }
-export const ReleaseSidebar = React.memo(function ReleaseSidebar({ releases, isLoading }: ReleaseSidebarProps) {
-  let location;
-  try {
-    // This hook must be called within a Router context.
-    // The error was likely due to a missing React import or rendering outside the provider.
-    location = useLocation();
-  } catch (e) {
-    console.error("ReleaseSidebar: useLocation() failed. Component might be rendered outside a Router context.", e);
-    // Provide a fallback location to prevent a crash during rendering.
-    location = { pathname: '/' };
-  }
+export function ReleaseSidebar({ releases, isLoading }: ReleaseSidebarProps) {
+  const location = useLocation();
   const currentReleaseId = location.pathname.split('/')[2];
-  // Mock user role for RBAC demo
-  const userRole = localStorage.getItem('userRole') || 'developer';
   return (
     <Sidebar>
       <SidebarHeader>
@@ -53,10 +43,11 @@ export const ReleaseSidebar = React.memo(function ReleaseSidebar({ releases, isL
         <SidebarGroup>
           <SidebarGroupLabel>Releases</SidebarGroupLabel>
           <SidebarMenu className="flex-1">
-            {isLoading ?
-              Array.from({ length: 4 }).map((_, i) =>
+            {isLoading ? (
+              Array.from({ length: 4 }).map((_, i) => (
                 <SidebarMenuItem key={i} className="h-10 bg-muted/50 animate-pulse rounded-md" />
-              ) :
+              ))
+            ) : (
               releases.map((release) => {
                 const Icon = statusIcons[release.status] || Rocket;
                 return (
@@ -82,29 +73,20 @@ export const ReleaseSidebar = React.memo(function ReleaseSidebar({ releases, isL
                   </SidebarMenuItem>
                 );
               })
-            }
+            )}
           </SidebarMenu>
         </SidebarGroup>
         <div className="mt-auto">
-          <Separator className="my-2" />
+          <SidebarSeparator />
           <SidebarMenu>
-            {(userRole === 'admin' || userRole === 'auditor') && (
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={location.pathname === '/audit'}>
-                  <Link to="/audit"><FileText className="w-4 h-4" /> <span>Audit & Reports</span></Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            )}
-            {userRole === 'admin' && (
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={location.pathname === '/settings'}>
-                  <Link to="/settings"><Settings className="w-4 h-4" /> <span>Settings</span></Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            )}
             <SidebarMenuItem>
               <SidebarMenuButton asChild>
-                <a href="#"><LifeBuoy className="w-4 h-4" /> <span>Support</span></a>
+                <a href="#"><LifeBuoy /> <span>Support</span></a>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild>
+                <a href="#"><Settings /> <span>Settings</span></a>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
@@ -112,9 +94,9 @@ export const ReleaseSidebar = React.memo(function ReleaseSidebar({ releases, isL
       </SidebarContent>
       <SidebarFooter>
         <div className="px-2 text-xs text-muted-foreground">
-          Built with ❤��� at Cloudflare
+          Built with ���️ at Cloudflare
         </div>
       </SidebarFooter>
     </Sidebar>
   );
-});
+}

@@ -8,7 +8,6 @@ import {
   Flag,
   GitCommit,
   Loader2,
-  Play,
   Rocket,
   ShieldCheck,
   XCircle,
@@ -18,7 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Toaster, toast } from 'sonner';
+import { Toaster, toast } from '@/components/ui/sonner';
 import { Release, releaseService } from '@/lib/releaseService';
 import { FlowStepCard } from '@/components/FlowStepCard';
 import { Separator } from '@/components/ui/separator';
@@ -55,11 +54,8 @@ export function ReleaseDetailView() {
     const result = await releaseService.createServiceNowCR(id);
     if (result.success) {
       toast.success(`CR ${result.crId} created successfully!`, { id: toastId });
-      // Refresh release data to reflect CR approval
-      const data = await releaseService.getReleaseById(id);
-      setRelease(data || null);
     } else {
-      toast.error(result.error || 'Failed to create CR.', { id: toastId });
+      toast.error('Failed to create CR.', { id: toastId });
     }
   };
   if (isLoading) {
@@ -113,23 +109,20 @@ export function ReleaseDetailView() {
               <div className="flex items-center gap-2">
                 <Button onClick={handleSummarize}>Get Go/No-Go Summary</Button>
                 <Button variant="outline" onClick={handleCreateCR}>Create CR</Button>
-                <Button asChild>
-                  <Link to={`/bridge/${release.id}`}><Play className="mr-2 h-4 w-4" /> Open Live Bridge</Link>
-                </Button>
               </div>
             </div>
           </motion.div>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
             <div className="lg:col-span-2 space-y-6">
               <h2 className="text-2xl font-semibold">Release Flow</h2>
-              {release.steps.length > 0 ? release.steps.map((step, index) => (
+              {release.steps.map((step, index) => (
                 <FlowStepCard
                   key={step.id}
                   step={step}
                   isFirst={index === 0}
                   isLast={index === release.steps.length - 1}
                 />
-              )) : <p className="text-muted-foreground">No steps defined for this release.</p>}
+              ))}
             </div>
             <div className="lg:sticky top-24 space-y-6">
               <Card>
@@ -145,10 +138,6 @@ export function ReleaseDetailView() {
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Risk Score</span>
                     <span className="font-medium">{release.riskScore} / 100</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">CR Approved</span>
-                    {release.crApproved ? <CheckCircle2 className="w-5 h-5 text-green-500" /> : <XCircle className="w-5 h-5 text-red-500" />}
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Scheduled</span>

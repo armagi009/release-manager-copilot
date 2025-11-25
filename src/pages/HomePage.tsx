@@ -1,148 +1,175 @@
-// Home page of the app, Currently a demo page for demonstration.
-// Please rewrite this file to implement your own logic. Do not replace or delete it, simply rewrite this HomePage.tsx file.
-import { useEffect } from 'react'
-import { Sparkles } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { ThemeToggle } from '@/components/ThemeToggle'
-import { Toaster, toast } from '@/components/ui/sonner'
-import { create } from 'zustand'
-import { useShallow } from 'zustand/react/shallow'
-import { AppLayout } from '@/components/layout/AppLayout'
-
-// Timer store: independent slice with a clear, minimal API, for demonstration
-type TimerState = {
-  isRunning: boolean;
-  elapsedMs: number;
-  start: () => void;
-  pause: () => void;
-  reset: () => void;
-  tick: (deltaMs: number) => void;
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import {
+  AlertTriangle,
+  ArrowRight,
+  Calendar,
+  CheckCircle2,
+  Filter,
+  Rocket,
+  Zap,
+} from 'lucide-react';
+import { AppLayout } from '@/components/layout/AppLayout';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { ThemeToggle } from '@/components/ThemeToggle';
+import { Release, releaseService, statusIcons } from '@/lib/releaseService';
+import { Toaster } from '@/components/ui/sonner';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+function ReleaseCard({ release }: { release: Release }) {
+  const StatusIcon = statusIcons[release.status] || Rocket;
+  const riskColor = release.riskScore > 75 ? 'text-red-500' : release.riskScore > 50 ? 'text-yellow-500' : 'text-green-500';
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5 }}
+    >
+      <Card className="h-full flex flex-col hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
+        <CardHeader>
+          <div className="flex justify-between items-start">
+            <div>
+              <CardTitle className="text-lg">{release.name}</CardTitle>
+              <CardDescription>{release.version}</CardDescription>
+            </div>
+            <Badge variant={release.status === 'Blocked' || release.status === 'Emergency' ? 'destructive' : 'secondary'}>
+              <StatusIcon className="w-3 h-3 mr-1.5" />
+              {release.status}
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent className="flex-grow">
+          <div className="space-y-2">
+            <p className="text-sm text-muted-foreground">Risk Score</p>
+            <div className="flex items-center gap-2">
+              <Progress value={release.riskScore} className="w-full" />
+              <span className={`font-bold ${riskColor}`}>{release.riskScore}</span>
+            </div>
+            <p className="text-xs text-muted-foreground pt-2">
+              Scheduled for: {new Date(release.scheduledAt).toLocaleDateString()}
+            </p>
+          </div>
+        </CardContent>
+        <CardFooter>
+          <Button asChild className="w-full">
+            <Link to={`/release/${release.id}`}>
+              View Details <ArrowRight className="ml-2 h-4 w-4" />
+            </Link>
+          </Button>
+        </CardFooter>
+      </Card>
+    </motion.div>
+  );
 }
-
-const useTimerStore = create<TimerState>((set) => ({
-  isRunning: false,
-  elapsedMs: 0,
-  start: () => set({ isRunning: true }),
-  pause: () => set({ isRunning: false }),
-  reset: () => set({ elapsedMs: 0, isRunning: false }),
-  tick: (deltaMs) => set((s) => ({ elapsedMs: s.elapsedMs + deltaMs })),
-}))
-
-// Counter store: separate slice to showcase multiple stores without coupling
-type CounterState = {
-  count: number;
-  inc: () => void;
-  reset: () => void;
-}
-
-const useCounterStore = create<CounterState>((set) => ({
-  count: 0,
-  inc: () => set((s) => ({ count: s.count + 1 })),
-  reset: () => set({ count: 0 }),
-}))
-
-function formatDuration(ms: number): string {
-  const total = Math.max(0, Math.floor(ms / 1000))
-  const m = Math.floor(total / 60)
-  const s = total % 60
-  return `${m}:${s.toString().padStart(2, '0')}`
-}
-
 export function HomePage() {
-  // Select only what is needed to avoid unnecessary re-renders
-  const { isRunning, elapsedMs } = useTimerStore(
-    useShallow((s) => ({ isRunning: s.isRunning, elapsedMs: s.elapsedMs })),
-  )
-  const start = useTimerStore((s) => s.start)
-  const pause = useTimerStore((s) => s.pause)
-  const resetTimer = useTimerStore((s) => s.reset)
-  const count = useCounterStore((s) => s.count)
-  const inc = useCounterStore((s) => s.inc)
-  const resetCount = useCounterStore((s) => s.reset)
-
-  // Drive the timer only while running; avoid update-depth issues with a scoped RAF
+  const [releases, setReleases] = useState<Release[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   useEffect(() => {
-    if (!isRunning) return
-    let raf = 0
-    let last = performance.now()
-    const loop = () => {
-      const now = performance.now()
-      const delta = now - last
-      last = now
-      // Read store API directly to keep effect deps minimal and stable
-      useTimerStore.getState().tick(delta)
-      raf = requestAnimationFrame(loop)
+    async function loadReleases() {
+      setIsLoading(true);
+      const data = await releaseService.listReleases();
+      setReleases(data);
+      setIsLoading(false);
     }
-    raf = requestAnimationFrame(loop)
-    return () => cancelAnimationFrame(raf)
-  }, [isRunning])
-
-  const onPleaseWait = () => {
-    inc()
-    if (!isRunning) {
-      start()
-      toast.success('Building your app…', {
-        description: 'Hang tight, we\'re setting everything up.',
-      })
-    } else {
-      pause()
-      toast.info('Taking a short pause', {
-        description: 'We\'ll continue shortly.',
-      })
-    }
-  }
-
-  const formatted = formatDuration(elapsedMs)
-
+    loadReleases();
+  }, []);
+  const topRiskReleases = [...releases]
+    .sort((a, b) => b.riskScore - a.riskScore)
+    .slice(0, 3);
   return (
     <AppLayout>
-      <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground p-4 overflow-hidden relative">
+      <div className="relative min-h-screen bg-background">
         <ThemeToggle />
-        <div className="absolute inset-0 bg-gradient-rainbow opacity-10 dark:opacity-20 pointer-events-none" />
-        <div className="text-center space-y-8 relative z-10 animate-fade-in">
-          <div className="flex justify-center">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-primary flex items-center justify-center shadow-primary floating">
-              <Sparkles className="w-8 h-8 text-white rotating" />
-            </div>
-          </div>
-          <h1 className="text-5xl md:text-7xl font-display font-bold text-balance leading-tight">
-            Creating your <span className="text-gradient">app</span>
-          </h1>
-          <p className="text-lg md:text-xl text-muted-foreground max-w-xl mx-auto text-pretty">
-            Your application would be ready soon.
-          </p>
-          <div className="flex justify-center gap-4">
-            <Button 
-              size="lg"
-              onClick={onPleaseWait}
-              className="btn-gradient px-8 py-4 text-lg font-semibold hover:-translate-y-0.5 transition-all duration-200"
-              aria-live="polite"
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="py-8 md:py-10 lg:py-12">
+            <motion.div
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5 }}
+              className="text-center mb-12"
             >
-              Please Wait
-            </Button>
+              <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-foreground">
+                Release Manager Copilot
+              </h1>
+              <p className="mt-4 max-w-2xl mx-auto text-lg text-muted-foreground">
+                Your AI-powered partner for seamless, governed, and automated software releases.
+              </p>
+            </motion.div>
+            <section className="space-y-8">
+              <div>
+                <h2 className="text-2xl font-semibold tracking-tight mb-4 flex items-center">
+                  <AlertTriangle className="w-6 h-6 mr-3 text-yellow-500" />
+                  Top Risk Releases
+                </h2>
+                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                  {isLoading
+                    ? Array.from({ length: 3 }).map((_, i) => (
+                        <Card key={i}>
+                          <CardHeader><Skeleton className="h-6 w-3/4" /></CardHeader>
+                          <CardContent><Skeleton className="h-10 w-full" /></CardContent>
+                          <CardFooter><Skeleton className="h-10 w-full" /></CardFooter>
+                        </Card>
+                      ))
+                    : topRiskReleases.map((release) => (
+                        <ReleaseCard key={release.id} release={release} />
+                      ))}
+                </div>
+              </div>
+              <div>
+                <div className="flex justify-between items-center mb-4">
+                  <h2 className="text-2xl font-semibold tracking-tight flex items-center">
+                    <Calendar className="w-6 h-6 mr-3" />
+                    Upcoming & Recent Releases
+                  </h2>
+                  <Button variant="outline"><Filter className="w-4 h-4 mr-2" /> Filter</Button>
+                </div>
+                <Card>
+                  <CardContent className="p-0">
+                    <div className="divide-y divide-border">
+                      {isLoading
+                        ? Array.from({ length: 4 }).map((_, i) => (
+                            <div key={i} className="p-4 flex justify-between items-center">
+                              <Skeleton className="h-6 w-1/2" />
+                              <Skeleton className="h-8 w-24" />
+                            </div>
+                          ))
+                        : releases.map((release) => {
+                            const StatusIcon = statusIcons[release.status] || Rocket;
+                            return (
+                              <div key={release.id} className="p-4 flex flex-col sm:flex-row justify-between sm:items-center gap-4 hover:bg-accent transition-colors">
+                                <div className="flex items-center gap-4">
+                                  <StatusIcon className="w-5 h-5 text-muted-foreground" />
+                                  <div>
+                                    <Link to={`/release/${release.id}`} className="font-semibold hover:underline">{release.name}</Link>
+                                    <p className="text-sm text-muted-foreground">{release.version}</p>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-4 self-end sm:self-center">
+                                  <Badge variant={release.status === 'Blocked' || release.status === 'Emergency' ? 'destructive' : 'secondary'}>
+                                    {release.status}
+                                  </Badge>
+                                  <Button asChild size="sm" variant="ghost">
+                                    <Link to={`/release/${release.id}`}>View <ArrowRight className="ml-2 h-4 w-4" /></Link>
+                                  </Button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </section>
           </div>
-          <div className="flex items-center justify-center gap-6 text-sm text-muted-foreground">
-            <div>
-              Time elapsed: <span className="font-medium tabular-nums text-foreground">{formatted}</span>
-            </div>
-            <div>
-              Coins: <span className="font-medium tabular-nums text-foreground">{count}</span>
-            </div>
-          </div>
-          <div className="flex justify-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => { resetTimer(); resetCount(); toast('Reset complete') }}>
-              Reset
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => { inc(); toast('Coin added') }}>
-              Add Coin
-            </Button>
-          </div>
-        </div>
-        <footer className="absolute bottom-8 text-center text-muted-foreground/80">
-          <p>Powered by Cloudflare</p>
+        </main>
+        <footer className="text-center py-6 text-sm text-muted-foreground">
+          <p>AI request limits apply and may be throttled. Built with ❤️ at Cloudflare.</p>
         </footer>
-        <Toaster richColors closeButton />
+        <Toaster richColors />
       </div>
     </AppLayout>
-  )
+  );
 }
