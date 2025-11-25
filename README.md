@@ -1,5 +1,5 @@
 # Release Manager Copilot
-[cloudflarebutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/armagi009/release-manager-copilot)
 Release Manager Copilot (RMC) is an opinionated, visually excellent web application that assists Release Managers (RMs) in orchestrating the full release lifecycle: planned releases, emergency/hotfixes, rollbacks, canary/phased rollouts, and rehearsals. RMC aggregates data from CI/CD pipelines, issue trackers, testing systems, and monitoring tools; performs AI-driven summarization and risk scoring; generates evidence, runbooks, and Change Requests (CRs); enforces governance via pipeline gates (e.g., Jenkins, Azure DevOps); and automates communications (e.g., Teams, Slack) while ensuring human-in-the-loop controls.
 Built on Cloudflare Workers with Durable Objects for state management, RMC provides a polished, responsive UI using React and shadcn/ui, integrated with AI capabilities via Cloudflare AI Gateway for summarization and decision support.
 ## Key Features
@@ -71,4 +71,4 @@ bun run build
 bun run deploy
 ```
 The app will be live at `https://<project-name>.<your-subdomain>.workers.dev`.
-[cloudflarebutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/armagi009/release-manager-copilot)
