@@ -13,6 +13,8 @@ import '@/index.css'
 import { HomePage } from '@/pages/HomePage'
 import { ReleaseDetailView } from '@/pages/ReleaseDetailView';
 import { LiveBridgeView } from '@/pages/LiveBridgeView';
+import { IntegrationsSettingsView } from '@/pages/IntegrationsSettingsView';
+import { AuditReportsView } from '@/pages/AuditReportsView';
 const router = createBrowserRouter([
   {
     path: "/",
@@ -27,6 +29,16 @@ const router = createBrowserRouter([
   {
     path: "/bridge/:id",
     element: <LiveBridgeView />,
+    errorElement: <RouteErrorBoundary />,
+  },
+  {
+    path: "/settings",
+    element: <IntegrationsSettingsView />,
+    errorElement: <RouteErrorBoundary />,
+  },
+  {
+    path: "/audit",
+    element: <AuditReportsView />,
     errorElement: <RouteErrorBoundary />,
   },
 ]);

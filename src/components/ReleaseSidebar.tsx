@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Rocket, Zap, Settings, LifeBuoy } from 'lucide-react';
+import { Rocket, Zap, Settings, LifeBuoy, FileText } from 'lucide-react';
 import { Release, statusIcons } from '@/lib/releaseService';
 import { Separator } from '@/components/ui/separator';
 interface ReleaseSidebarProps {
@@ -78,13 +78,18 @@ export function ReleaseSidebar({ releases, isLoading }: ReleaseSidebarProps) {
           <Separator className="my-2" />
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton asChild>
-                <a href="#"><LifeBuoy /> <span>Support</span></a>
+              <SidebarMenuButton asChild isActive={location.pathname === '/audit'}>
+                <Link to="/audit"><FileText className="w-4 h-4" /> <span>Audit & Reports</span></Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild isActive={location.pathname === '/settings'}>
+                <Link to="/settings"><Settings className="w-4 h-4" /> <span>Settings</span></Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton asChild>
-                <a href="#"><Settings /> <span>Settings</span></a>
+                <a href="#"><LifeBuoy className="w-4 h-4" /> <span>Support</span></a>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>

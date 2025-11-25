@@ -54,12 +54,29 @@ export interface Release {
   steps: ReleaseStep[];
   crApproved?: boolean;
 }
+export interface PolicyConfig {
+  canaryThreshold: number;
+  requireMultiSignOff: boolean;
+}
+export interface AuditLog {
+  id: string;
+  timestamp: Date;
+  user: string;
+  action: string;
+  releaseId: string;
+  status: 'Success' | 'Failed';
+}
+export type AuditFilters = {
+  releaseId?: string;
+  user?: string;
+  status?: 'Success' | 'Failed';
+};
 // Service Implementation
 class ReleaseService {
-  private async handleResponse<T>(response: Response): Promise<{ success: boolean; data?: T; error?: string }> {
+  private async handleResponse<T>(response: Response): Promise<T> {
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({ error: `HTTP error! status: ${response.status}` }));
-      return { success: false, error: errorData.error || 'An unknown error occurred' };
+      throw new Error(errorData.error || 'An unknown error occurred');
     }
     return response.json();
   }
@@ -68,9 +85,8 @@ class ReleaseService {
       const response = await fetch('/api/releases');
       const result = await this.handleResponse<{ success: boolean, data: Release[] }>(response);
       if (result.success && result.data) {
-        return result.data.data.map(r => ({ ...r, scheduledAt: new Date(r.scheduledAt), completedAt: r.completedAt ? new Date(r.completedAt) : undefined }));
+        return result.data.map(r => ({ ...r, scheduledAt: new Date(r.scheduledAt), completedAt: r.completedAt ? new Date(r.completedAt) : undefined }));
       }
-      console.error('Failed to list releases:', result.error);
       return [];
     } catch (error) {
       console.error('Network error listing releases:', error);
@@ -82,10 +98,9 @@ class ReleaseService {
       const response = await fetch(`/api/releases/${id}`);
       const result = await this.handleResponse<{ success: boolean, data: Release }>(response);
       if (result.success && result.data) {
-        const r = result.data.data;
+        const r = result.data;
         return { ...r, scheduledAt: new Date(r.scheduledAt), completedAt: r.completedAt ? new Date(r.completedAt) : undefined };
       }
-      console.error(`Failed to get release ${id}:`, result.error);
       return undefined;
     } catch (error) {
       console.error(`Network error getting release ${id}:`, error);
@@ -111,29 +126,49 @@ class ReleaseService {
   async createServiceNowCR(releaseId: string): Promise<{ success: boolean; crId?: string; error?: string }> {
     try {
       const response = await fetch(`/api/releases/${releaseId}/createCR`, { method: 'POST' });
-      return this.handleResponse(response);
+      return await this.handleResponse(response);
     } catch (error) {
-      console.error('Network error creating CR:', error);
-      return { success: false, error: 'Network error' };
+      return { success: false, error: error instanceof Error ? error.message : 'Network error' };
     }
   }
   async promotePipeline(releaseId: string): Promise<{ success: boolean; message?: string; error?: string }> {
     try {
       const response = await fetch(`/api/releases/${releaseId}/promote`, { method: 'POST' });
-      return this.handleResponse(response);
+      return await this.handleResponse(response);
     } catch (error) {
-      console.error('Network error promoting pipeline:', error);
-      return { success: false, error: 'Network error' };
+      return { success: false, error: error instanceof Error ? error.message : 'Network error' };
     }
   }
   async pausePipeline(releaseId: string): Promise<{ success: boolean; message?: string; error?: string }> {
     try {
       const response = await fetch(`/api/releases/${releaseId}/pause`, { method: 'POST' });
-      return this.handleResponse(response);
+      return await this.handleResponse(response);
     } catch (error) {
-      console.error('Network error pausing pipeline:', error);
-      return { success: false, error: 'Network error' };
+      return { success: false, error: error instanceof Error ? error.message : 'Network error' };
     }
+  }
+  async createPolicy(policy: PolicyConfig) {
+    return this.handleResponse(await fetch('/api/policies', { method: 'POST', body: JSON.stringify(policy), headers: { 'Content-Type': 'application/json' } }));
+  }
+  async getPolicies(): Promise<{ success: boolean, data: PolicyConfig }> {
+    return this.handleResponse(await fetch('/api/policies'));
+  }
+  async deployCanary(releaseId: string, weights: number) {
+    return this.handleResponse(await fetch(`/api/canary/${releaseId}/deploy`, { method: 'POST', body: JSON.stringify({ weights }), headers: { 'Content-Type': 'application/json' } }));
+  }
+  async promoteCanary(releaseId: string) {
+    return this.handleResponse(await fetch(`/api/canary/${releaseId}/promote`, { method: 'POST' }));
+  }
+  async getAuditLogs(filters?: AuditFilters): Promise<AuditLog[]> {
+    const params = filters ? `?${new URLSearchParams(filters as Record<string, string>)}` : '';
+    const result = await this.handleResponse<{ success: boolean, data: AuditLog[] }>(await fetch('/api/audit' + params));
+    if (result.success && result.data) {
+        return result.data.map(log => ({...log, timestamp: new Date(log.timestamp)}));
+    }
+    return [];
+  }
+  async exportReport(format: 'csv' | 'json') {
+    return this.handleResponse(await fetch(`/api/reports/export?format=${format}`, { method: 'POST' }));
   }
 }
 export const releaseService = new ReleaseService();

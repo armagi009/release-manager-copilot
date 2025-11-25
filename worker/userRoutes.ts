@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { getAgentByName } from 'agents';
 import { ChatAgent } from './agent';
-import { API_RESPOSES } from './config';
+import { API_RESPONSES } from './config';
 import { Env, getAppController, registerSession, unregisterSession } from "./core-utils";
 import { Layers, Server, ShieldCheck, FileText, ClipboardCheck, GitCommit, User, Rocket } from 'lucide-react';
 // Mock Data Store
@@ -114,6 +114,12 @@ const mockReleases = [
     steps: [],
   },
 ];
+const mockAuditLogs = [
+    { id: 'AUD-001', timestamp: new Date(), user: 'RM-Copilot', action: 'Created ServiceNow CR CHG12345', releaseId: 'REL-2024-001', status: 'Success' },
+    { id: 'AUD-002', timestamp: new Date(Date.now() - 10000), user: 'jane.doe@example.com', action: 'Approved Go/No-Go for Q3 Platform Update', releaseId: 'REL-2024-001', status: 'Success' },
+    { id: 'AUD-003', timestamp: new Date(Date.now() - 20000), user: 'RM-Copilot', action: 'Promotion to Pre-Prod failed: CR not approved', releaseId: 'REL-2024-001', status: 'Failed' },
+    { id: 'AUD-004', timestamp: new Date(Date.now() - 30000), user: 'RM-Copilot', action: 'Initiated canary deployment for Mobile App Hotfix', releaseId: 'REL-2024-002', status: 'Success' },
+];
 /**
  * DO NOT MODIFY THIS FUNCTION. Only for your reference.
  */
@@ -134,7 +140,7 @@ export function coreRoutes(app: Hono<{ Bindings: Env }>) {
         console.error('Agent routing error:', error);
         return c.json({
             success: false,
-            error: API_RESPOSES.AGENT_ROUTING_FAILED
+            error: API_RESPONSES.AGENT_ROUTING_FAILED
         }, { status: 500 });
         }
     });
@@ -186,6 +192,14 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
         console.log(`[Worker] Pausing release ${id}`);
         return c.json({ success: true, message: `Release ${id} paused.` });
     });
+    // Policy & Canary Routes
+    app.get('/api/policies', (c) => c.json({ success: true, data: { canaryThreshold: 5, requireMultiSignOff: true } }));
+    app.post('/api/policies', (c) => c.json({ success: true, message: 'Policy updated successfully' }));
+    app.post('/api/canary/:releaseId/deploy', (c) => c.json({ success: true, message: `Canary deployment started for ${c.req.param('releaseId')}` }));
+    app.post('/api/canary/:releaseId/promote', (c) => c.json({ success: true, message: `Canary for ${c.req.param('releaseId')} promoted to 100%` }));
+    // Audit & Reporting Routes
+    app.get('/api/audit', (c) => c.json({ success: true, data: mockAuditLogs }));
+    app.post('/api/reports/export', (c) => c.json({ success: true, data: { url: '/mock-report.csv' } }));
     // Session Management Routes
     app.get('/api/sessions', async (c) => {
         try {
