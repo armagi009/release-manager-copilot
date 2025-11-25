@@ -10,13 +10,13 @@ import {
   SidebarFooter,
   SidebarInput,
   SidebarGroup,
-  SidebarGroupLabel,
-} from '@/components/ui/sidebar';
+  SidebarGroupLabel } from
+'@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Rocket, Zap, Settings, LifeBuoy } from 'lucide-react';
 import { Release, statusIcons } from '@/lib/releaseService';
-import { cn } from '@/lib/utils';
+import { cn } from '@/lib/utils';interface SidebarSeparatorProps {children?: React.ReactNode;className?: string;style?: React.CSSProperties;[key: string]: unknown;}
 interface ReleaseSidebarProps {
   releases: Release[];
   isLoading: boolean;
@@ -43,37 +43,37 @@ export function ReleaseSidebar({ releases, isLoading }: ReleaseSidebarProps) {
         <SidebarGroup>
           <SidebarGroupLabel>Releases</SidebarGroupLabel>
           <SidebarMenu className="flex-1">
-            {isLoading ? (
-              Array.from({ length: 4 }).map((_, i) => (
-                <SidebarMenuItem key={i} className="h-10 bg-muted/50 animate-pulse rounded-md" />
-              ))
-            ) : (
-              releases.map((release) => {
-                const Icon = statusIcons[release.status] || Rocket;
-                return (
-                  <SidebarMenuItem key={release.id}>
+            {isLoading ?
+            Array.from({ length: 4 }).map((_, i) =>
+            <SidebarMenuItem key={i} className="h-10 bg-muted/50 animate-pulse rounded-md" />
+            ) :
+
+            releases.map((release) => {
+              const Icon = statusIcons[release.status] || Rocket;
+              return (
+                <SidebarMenuItem key={release.id}>
                     <SidebarMenuButton
-                      asChild
-                      isActive={currentReleaseId === release.id}
-                      className="justify-between"
-                    >
+                    asChild
+                    isActive={currentReleaseId === release.id}
+                    className="justify-between">
+
                       <Link to={`/release/${release.id}`}>
                         <div className="flex items-center gap-2 truncate">
                           <Icon className="w-4 h-4" />
                           <span className="truncate">{release.name}</span>
                         </div>
                         <Badge
-                          variant={release.status === 'Blocked' || release.status === 'Emergency' ? 'destructive' : 'secondary'}
-                          className="capitalize"
-                        >
+                        variant={release.status === 'Blocked' || release.status === 'Emergency' ? 'destructive' : 'secondary'}
+                        className="capitalize">
+
                           {release.status}
                         </Badge>
                       </Link>
                     </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })
-            )}
+                  </SidebarMenuItem>);
+
+            })
+            }
           </SidebarMenu>
         </SidebarGroup>
         <div className="mt-auto">
@@ -97,6 +97,6 @@ export function ReleaseSidebar({ releases, isLoading }: ReleaseSidebarProps) {
           Built with ���️ at Cloudflare
         </div>
       </SidebarFooter>
-    </Sidebar>
-  );
+    </Sidebar>);
+
 }
