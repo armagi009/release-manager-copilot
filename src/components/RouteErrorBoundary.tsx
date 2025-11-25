@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { errorReporter } from '@/lib/errorReporter';
 import { ErrorFallback } from './ErrorFallback';
 export function RouteErrorBoundary() {
+  // Call the hook unconditionally at the top level of the component.
   const error = useRouteError();
   useEffect(() => {
     if (error) {
@@ -30,6 +31,8 @@ export function RouteErrorBoundary() {
         error: error,
         level: "error",
       });
+    } else {
+        console.warn("RouteErrorBoundary rendered without an error. This is unusual and may indicate a configuration issue.");
     }
   }, [error]);
   // Render error UI using shared ErrorFallback component

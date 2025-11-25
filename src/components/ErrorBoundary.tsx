@@ -1,82 +1,55 @@
-import React, { Component, ErrorInfo, ReactNode } from "react";
-import { errorReporter } from "@/lib/errorReporter";
-import { ErrorFallback } from "./ErrorFallback";
-
+import React, { Component, ErrorInfo, ReactNode } from 'react';
+import { errorReporter } from '@/lib/errorReporter';
+import { ErrorFallback } from './ErrorFallback';
+import { Button } from './ui/button';
 interface Props {
   children: ReactNode;
-  fallback?: (
-    error: Error,
-    errorInfo: ErrorInfo,
-    retry: () => void
-  ) => ReactNode;
+  userRole?: string; // Add userRole for context
 }
-
 interface State {
   hasError: boolean;
   error: Error | null;
-  errorInfo: ErrorInfo | null;
 }
-
 export class ErrorBoundary extends Component<Props, State> {
   public state: State = {
     hasError: false,
     error: null,
-    errorInfo: null,
   };
-
   public static getDerivedStateFromError(error: Error): State {
-    return { hasError: true, error, errorInfo: null };
+    return { hasError: true, error };
   }
-
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    // Update state with error info
-    this.setState({ errorInfo });
-
-    // Report error to backend
     errorReporter.report({
       message: error.message,
-      stack: error.stack || "",
+      stack: error.stack,
       componentStack: errorInfo.componentStack,
-      errorBoundary: true,
-      errorBoundaryProps: {
-        componentName: this.constructor.name,
-      },
       url: window.location.href,
       timestamp: new Date().toISOString(),
+      source: 'react-error-boundary',
+      error: error,
       level: "error",
+      // Include user role in error report for better context
+      context: { userRole: this.props.userRole || 'unknown' }
     });
   }
-
-  private retry = () => {
-    this.setState({ hasError: false, error: null, errorInfo: null });
-    // Reload the page to ensure clean state
-    window.location.reload();
+  private handleRetry = () => {
+    this.setState({ hasError: false, error: null });
   };
-
-  private goHome = () => {
-    window.location.href = "/";
-  };
-
   public render() {
-    if (this.state.hasError && this.state.error) {
-      if (this.props.fallback) {
-        return this.props.fallback(
-          this.state.error,
-          this.state.errorInfo!,
-          this.retry
-        );
-      }
-
-      // Use shared ErrorFallback component
+    if (this.state.hasError) {
       return (
         <ErrorFallback
+          title="Something went wrong"
+          message="An unexpected application error occurred. Please try again."
           error={this.state.error}
-          onRetry={this.retry}
-          onGoHome={this.goHome}
-        />
+          statusMessage="Application-level error detected"
+        >
+          <Button onClick={this.handleRetry} className="mt-4">
+            Retry
+          </Button>
+        </ErrorFallback>
       );
     }
-
     return this.props.children;
   }
 }

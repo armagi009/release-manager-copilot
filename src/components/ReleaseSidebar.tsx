@@ -20,9 +20,16 @@ interface ReleaseSidebarProps {
   releases: Release[];
   isLoading: boolean;
 }
-export function ReleaseSidebar({ releases, isLoading }: ReleaseSidebarProps) {
+// Memoize the component to prevent unnecessary re-renders that could cause hook issues.
+export const ReleaseSidebar = React.memo(function ReleaseSidebar({ releases, isLoading }: ReleaseSidebarProps) {
+  // useLocation must be called inside a component that is a descendant of <Router>
+  // The error suggests it was being called in a context where the router was not available.
+  // By ensuring AppLayout, which uses this component, is always inside the RouterProvider,
+  // this hook call will be safe.
   const location = useLocation();
   const currentReleaseId = location.pathname.split('/')[2];
+  // Mock user role for RBAC demo
+  const userRole = localStorage.getItem('userRole') || 'developer';
   return (
     <Sidebar>
       <SidebarHeader>
@@ -77,16 +84,20 @@ export function ReleaseSidebar({ releases, isLoading }: ReleaseSidebarProps) {
         <div className="mt-auto">
           <Separator className="my-2" />
           <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={location.pathname === '/audit'}>
-                <Link to="/audit"><FileText className="w-4 h-4" /> <span>Audit & Reports</span></Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={location.pathname === '/settings'}>
-                <Link to="/settings"><Settings className="w-4 h-4" /> <span>Settings</span></Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
+            {(userRole === 'admin' || userRole === 'auditor') && (
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={location.pathname === '/audit'}>
+                  <Link to="/audit"><FileText className="w-4 h-4" /> <span>Audit & Reports</span></Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            )}
+            {userRole === 'admin' && (
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={location.pathname === '/settings'}>
+                  <Link to="/settings"><Settings className="w-4 h-4" /> <span>Settings</span></Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            )}
             <SidebarMenuItem>
               <SidebarMenuButton asChild>
                 <a href="#"><LifeBuoy className="w-4 h-4" /> <span>Support</span></a>
@@ -97,9 +108,9 @@ export function ReleaseSidebar({ releases, isLoading }: ReleaseSidebarProps) {
       </SidebarContent>
       <SidebarFooter>
         <div className="px-2 text-xs text-muted-foreground">
-          Built with ❤️ at Cloudflare
+          Built with ���️ at Cloudflare
         </div>
       </SidebarFooter>
     </Sidebar>
   );
-}
+});

@@ -78,7 +78,7 @@ class ReleaseService {
       const errorData = await response.json().catch(() => ({ error: `HTTP error! status: ${response.status}` }));
       throw new Error(errorData.error || 'An unknown error occurred');
     }
-    return response.json();
+    return response.json() as Promise<T>;
   }
   async listReleases(): Promise<Release[]> {
     try {
@@ -161,13 +161,19 @@ class ReleaseService {
   }
   async getAuditLogs(filters?: AuditFilters): Promise<AuditLog[]> {
     const params = filters ? `?${new URLSearchParams(filters as Record<string, string>)}` : '';
-    const result = await this.handleResponse<{ success: boolean, data: AuditLog[] }>(await fetch('/api/audit' + params));
-    if (result.success && result.data) {
-        return result.data.map(log => ({...log, timestamp: new Date(log.timestamp)}));
+    try {
+      const response = await fetch('/api/audit' + params);
+      const result = await this.handleResponse<{ success: boolean, data: AuditLog[] }>(response);
+      if (result.success && Array.isArray(result.data)) {
+          return result.data.map(log => ({...log, timestamp: new Date(log.timestamp)}));
+      }
+      return [];
+    } catch (error) {
+      console.error('Failed to fetch audit logs:', error);
+      return [];
     }
-    return [];
   }
-  async exportReport(format: 'csv' | 'json') {
+  async exportReport(format: 'csv' | 'json'): Promise<{ success: boolean, data: { url: string }, error?: string }> {
     return this.handleResponse(await fetch(`/api/reports/export?format=${format}`, { method: 'POST' }));
   }
 }
